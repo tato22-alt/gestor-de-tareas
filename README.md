@@ -6,6 +6,7 @@ Asistente por Telegram al que papá le habla como a una secretaria. Proyecto lle
 - [Spec](docs/spec.md): qué hace y por qué.
 - [Plan](docs/plan.md): stack y arquitectura de P1.
 - [Tareas](docs/tasks.md): P1 dividido en tareas chicas, con su estado.
+- [Bitácora](docs/bitacora.md): qué se hizo, qué se decidió y cómo retomar.
 
 ## Desarrollo
 
