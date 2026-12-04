@@ -161,12 +161,25 @@ const ESCENARIOS: Escenario[] = [
   },
 ];
 
+// La capa gratis de Groq limita los tokens por minuto: ante un 429 se espera lo que indica y se reintenta.
+async function conEspera<T>(pedido: () => Promise<T>): Promise<T> {
+  for (let intento = 1; ; intento++) {
+    try {
+      return await pedido();
+    } catch (error) {
+      const espera = /try again in ([\d.]+)s/.exec(String(error));
+      if (!espera || intento === 4) throw error;
+      await new Promise((r) => setTimeout(r, (Number(espera[1]) + 1) * 1000));
+    }
+  }
+}
+
 describe.skipIf(!env.GROQ_REAL)(`Escenarios contra Groq (${env.GROQ_MODELO})`, () => {
-  it("interpreta bien al menos 9 de cada 10", { timeout: 120_000 }, async () => {
+  it("interpreta bien al menos 9 de cada 10", { timeout: 600_000 }, async () => {
     const fallas: string[] = [];
     for (const e of ESCENARIOS) {
       try {
-        const respuesta = await completarJson(env, SISTEMA, mensajeParaModelo({ ...vacio, ...e.contexto }, e.texto));
+        const respuesta = await conEspera(() => completarJson(env, SISTEMA, mensajeParaModelo({ ...vacio, ...e.contexto }, e.texto)));
         const problema = e.revisar(validarInterpretacion(respuesta));
         if (problema) fallas.push(`${e.nombre}: ${problema} → ${JSON.stringify(respuesta)}`);
       } catch (error) {
