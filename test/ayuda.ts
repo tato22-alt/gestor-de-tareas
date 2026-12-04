@@ -18,6 +18,7 @@ export interface Enviado {
 export function simular() {
   const estado = {
     enviados: [] as Enviado[],
+    documentos: [] as { chat_id: string; nombre: string; contenido: string; caption: string }[],
     /** Respuestas del modelo, en orden. */
     modelo: [] as unknown[],
     pedidosAlModelo: [] as string[],
@@ -34,6 +35,17 @@ export function simular() {
       const message_id = estado.siguienteMessageId++;
       estado.enviados.push({ ...cuerpo, message_id });
       return Response.json({ ok: true, result: { message_id } });
+    }
+    if (url.includes("/sendDocument")) {
+      const datos = init!.body as FormData;
+      const archivo = datos.get("document") as File;
+      estado.documentos.push({
+        chat_id: String(datos.get("chat_id")),
+        nombre: archivo.name,
+        contenido: await archivo.text(),
+        caption: String(datos.get("caption")),
+      });
+      return Response.json({ ok: true, result: { message_id: estado.siguienteMessageId++ } });
     }
     if (url.includes("/getFile")) return Response.json({ ok: true, result: { file_path: "voice/1.oga" } });
     if (url.includes("api.telegram.org/file/")) return new Response(new Uint8Array([1, 2, 3]));
@@ -53,7 +65,7 @@ export function simular() {
 
 export async function limpiarBase() {
   await env.DB.batch(
-    ["mensajes_salientes", "items", "capturas", "tareas_diarias", "contactos_permitidos"].map((t) => env.DB.prepare(`DELETE FROM ${t}`)),
+    ["mensajes_salientes", "items", "capturas", "tareas_diarias", "panel_tokens", "contactos_permitidos"].map((t) => env.DB.prepare(`DELETE FROM ${t}`)),
   );
   await env.DB.batch([
     env.DB.prepare("INSERT INTO contactos_permitidos VALUES (?, 'Papá', 'papa')").bind(PAPA),

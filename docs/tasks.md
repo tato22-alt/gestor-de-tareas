@@ -17,7 +17,7 @@ Cada tarea es chica, se prueba sola y deja el repo andando. Las pruebas automát
 | T9 | H3: cron de avisos (eventos 1 h antes, recordatorios a la hora) y aviso de choque al confirmar | 5 eventos y 5 recordatorios avisan a tiempo | T7 | Hecha con Groq y Telegram simulados. Falta verificar en el bot real (T14) |
 | T10 | H4: resumen de las 7:30, lunes a viernes, silencio si no hay nada | 5 días hábiles seguidos | T9 | Hecha con Groq y Telegram simulados. Falta verificar en el bot real (T14) |
 | T11 | RF-13: reintento de capturas pendientes por cron y aviso de demora | Con Groq cortado a propósito, la captura se procesa al volver y avisa | T7 | Hecha con Groq y Telegram simulados. Falta verificar en el bot real (T14) |
-| T12 | Panel de Tato: link de un solo uso por Telegram, lista y edición de ítems, export a CSV (RF-12) | Entrar, corregir un ítem y bajar el CSV; un link usado no vuelve a abrir | T7 | Pendiente |
-| T13 | A8 y backup: borrar referencias de audios a 90 días de cerrado el ítem; CSV semanal a Tato | Pruebas con fechas simuladas | T11 | Pendiente |
+| T12 | Panel de Tato: link de un solo uso por Telegram, lista y edición de ítems, export a CSV (RF-12) | Entrar, corregir un ítem y bajar el CSV; un link usado no vuelve a abrir | T7 | Hecha (servicios simulados) |
+| T13 | A8 y backup: borrar referencias de audios a 90 días de cerrado el ítem; CSV semanal a Tato | Pruebas con fechas simuladas | T11 | Hecha (servicios simulados) |
 | T14 | Puesta en marcha: deploy, webhook registrado, guía paso a paso para Tato y para instalarle Telegram a papá | Papá manda un audio y recibe la confirmación | Cloudflare, bot | Pendiente |
 | T15 | Aceptación con los audios reales (A10) | 9 de 10 bien sin corregir; si no, ajustar T5 o T6 | A10 | Pendiente |

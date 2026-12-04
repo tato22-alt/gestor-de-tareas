@@ -17,12 +17,19 @@ export interface Mensaje {
   reply_to_message?: { message_id: number };
 }
 
-export async function esPermitido(db: D1Database, telegramUserId: number): Promise<boolean> {
+export type Rol = "papa" | "delegado";
+
+/** Rol del usuario, o null si no está en contactos_permitidos. */
+export async function rolDe(db: D1Database, telegramUserId: number): Promise<Rol | null> {
   const fila = await db
-    .prepare("SELECT 1 FROM contactos_permitidos WHERE telegram_user_id = ?")
+    .prepare("SELECT rol FROM contactos_permitidos WHERE telegram_user_id = ?")
     .bind(telegramUserId)
-    .first();
-  return fila !== null;
+    .first<{ rol: Rol }>();
+  return fila?.rol ?? null;
+}
+
+export async function esPermitido(db: D1Database, telegramUserId: number): Promise<boolean> {
+  return (await rolDe(db, telegramUserId)) !== null;
 }
 
 export class DestinatarioNoPermitido extends Error {
@@ -41,6 +48,7 @@ export async function enviarMensaje(
   telegramUserId: number,
   texto: string,
   respondeA?: number,
+  opciones: { sinVistaPrevia?: boolean } = {},
 ): Promise<number> {
   if (!(await esPermitido(env.DB, telegramUserId))) throw new DestinatarioNoPermitido(telegramUserId);
 
@@ -52,6 +60,7 @@ export async function enviarMensaje(
       chat_id: telegramUserId,
       text: texto,
       ...(respondeA !== undefined && { reply_parameters: { message_id: respondeA, allow_sending_without_reply: true } }),
+      ...(opciones.sinVistaPrevia && { link_preview_options: { is_disabled: true } }),
     }),
   });
   const cuerpo = (await respuesta.json()) as { ok: boolean; result?: { message_id: number }; description?: string };
@@ -70,4 +79,26 @@ export async function descargarArchivo(env: Env, fileId: string): Promise<ArrayB
   const archivo = await fetch(`https://api.telegram.org/file/bot${env.TELEGRAM_BOT_TOKEN}/${datos.result.file_path}`);
   if (!archivo.ok) throw new Error(`No se pudo bajar el archivo ${fileId}: ${archivo.status}`);
   return archivo.arrayBuffer();
+}
+
+/** Manda un archivo (el backup semanal). Mismo control de destinatarios que enviarMensaje. */
+export async function enviarDocumento(
+  env: Env,
+  telegramUserId: number,
+  nombre: string,
+  contenido: string,
+  epigrafe: string,
+): Promise<void> {
+  if (!(await esPermitido(env.DB, telegramUserId))) throw new DestinatarioNoPermitido(telegramUserId);
+
+  const formulario = new FormData();
+  formulario.append("chat_id", String(telegramUserId));
+  formulario.append("caption", epigrafe);
+  formulario.append("document", new File([contenido], nombre, { type: "text/csv" }));
+  const respuesta = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendDocument`, {
+    method: "POST",
+    body: formulario,
+  });
+  const cuerpo = (await respuesta.json()) as { ok: boolean; description?: string };
+  if (!cuerpo.ok) throw new Error(`Telegram sendDocument falló: ${cuerpo.description ?? respuesta.status}`);
 }

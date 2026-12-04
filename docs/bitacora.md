@@ -2,14 +2,13 @@
 
 Registro de qué se hizo, qué se decidió y dónde quedó el asistente. Lo más nuevo va arriba. Para el detalle: [constitución](constitucion.md), [spec](spec.md), [plan](plan.md) y [tareas](tasks.md).
 
-## Dónde estamos (27/11/2026)
+## Dónde estamos (04/12/2026)
 
-**El proyecto está parado desde el 29/10.** El código de P1 está casi completo, pero nunca corrió con Groq, Telegram ni Cloudflare de verdad: todas las pruebas usan esos servicios simulados. Lo que frena es de Tato, no de código: crear las cuentas y conseguir audios.
+**Todo el código de P1 está escrito.** Nunca corrió con Groq, Telegram ni Cloudflare de verdad: las pruebas usan esos servicios simulados. Lo que falta es de Tato, no de código: crear las cuentas y conseguir audios.
 
-- **Hecho:** T1 a T11. Recepción de mensajes, fechas, interpretación con IA, correcciones, avisos, resumen de la mañana y reintentos.
-- **Verificado hoy:** desde una instalación limpia (`npm ci`), las 58 pruebas pasan y los tipos compilan. La prueba contra Groq real se saltea porque no hay clave.
-- **Falta (sin cuentas):** T12, el panel de Tato, y T13, el borrado a 90 días y el backup semanal.
-- **Falta (con cuentas):** T5, elegir el modelo; T6, probar la transcripción; T14, la puesta en marcha; T15, la prueba con audios reales de papá.
+- **Hecho:** T1 a T13. Recepción, fechas, interpretación con IA, correcciones, avisos, resumen, reintentos, panel de Tato, limpieza a 90 días y backup semanal.
+- **Verificado:** 74 pruebas pasan y los tipos compilan. La prueba contra Groq real se saltea porque no hay clave.
+- **Falta (con cuentas):** T5, confirmar el modelo; T6, probar la transcripción; T14, la puesta en marcha; T15, la prueba con audios reales de papá.
 
 ### Para retomar, en este orden
 
@@ -24,7 +23,7 @@ Registro de qué se hizo, qué se decidió y dónde quedó el asistente. Lo más
 
 Pasó un mes: hay cosas que pueden haber cambiado.
 
-- **Modelo de Groq:** el configurado (`llama-3.3-70b-versatile`, en `wrangler.jsonc`) puede haber sido dado de baja. Ver la lista de modelos en la consola de Groq.
+- **Modelo de Groq:** `llama-3.3-70b-versatile` se dio de baja el 16/08/2026; desde el 04/12 está configurado `openai/gpt-oss-120b`, el reemplazo que recomienda Groq. Confirmarlo con los escenarios.
 - **Capas gratuitas:** confirmar que Groq y Cloudflare siguen siendo gratis con los mismos límites.
 - **WhatsApp:** el cobro de todos los mensajes desde el 1/10/2026 salió de blogs, no de Meta. Si Meta lo desmiente o aparece un cupo gratis confirmado, vale la pena reconsiderar el canal antes de instalarle Telegram a papá.
 
@@ -48,8 +47,18 @@ Pasó un mes: hay cosas que pueden haber cambiado.
 | 28/10 | No se copian los audios: se guarda la referencia de Telegram | Guardarlos en Cloudflare R2 pide tarjeta. |
 | 29/10 | Lo que tiene solo día va en el resumen; los fines de semana avisa a las 9:00 | Definido en la implementación para no avisar dos veces. Se puede cambiar. |
 | 29/10 | El ámbito se marca en cada línea del resumen, no se agrupa | Más simple; el spec se ajustó. |
+| 04/12 | Al panel se entra escribiéndole "panel" al bot: llega un link de un solo uso que abre una sesión de 12 h | Sin contraseñas que recordar; el botón "Entrar" evita que la vista previa de Telegram gaste el link. |
+| 04/12 | Backup: los lunes a las 8:00, un CSV por Telegram a Tato | Sin servicios extra ni costo; se abre en Excel. |
+| 04/12 | Modelo de Groq: `openai/gpt-oss-120b` | El anterior fue dado de baja; es el reemplazo que indica Groq. |
 
 ## Registro
+
+### 04/12 — Panel, limpieza y backup (T12 y T13)
+
+- Panel de Tato: escribir "panel" al bot, abrir el link y tocar "Entrar". Lista los ítems, permite corregirlos y bajar un CSV para Excel.
+- A los 90 días de cerrado un ítem se borra la referencia al audio; la transcripción queda.
+- Los lunes a las 8:00 Tato recibe un CSV con todo lo cargado.
+- Se cambió el modelo de Groq porque el anterior ya no existe.
 
 ### 29/10 — Núcleo de P1 (T5 a T11)
 

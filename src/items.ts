@@ -18,6 +18,7 @@ export interface Item {
   aviso_enviado_en: string | null;
   creado_en: string;
   actualizado_en: string;
+  cerrado_en: string | null;
 }
 
 export type TipoSaliente = "confirmacion" | "pregunta" | "aviso" | "resumen" | "otro";

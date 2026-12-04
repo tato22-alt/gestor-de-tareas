@@ -70,9 +70,10 @@ CREATE TABLE mensajes_salientes (
   PRIMARY KEY (telegram_user_id, telegram_message_id)
 );
 
--- Links de un solo uso para entrar al panel de Tato (RF-12).
+-- Panel de Tato (RF-12): links de un solo uso que manda el bot, y las sesiones que abren.
 CREATE TABLE panel_tokens (
   token TEXT PRIMARY KEY,
+  tipo TEXT NOT NULL CHECK (tipo IN ('link', 'sesion')),
   vence_en TEXT NOT NULL,
   usado INTEGER NOT NULL DEFAULT 0
 );

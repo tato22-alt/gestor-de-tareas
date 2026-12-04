@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { alCron } from "../src/cron";
-import { items, limpiarBase, nuevoItem, PAPA, simular } from "./ayuda";
+import { items, limpiarBase, nuevoItem, PAPA, simular, TATO } from "./ayuda";
 
 let sim: ReturnType<typeof simular>;
 
@@ -129,5 +129,66 @@ describe("H4. Resumen de la mañana", () => {
     await alCron(env, new Date("2026-10-29T10:29:00Z"));
     expect(textos()).toEqual([]);
     expect(await items()).toHaveLength(5);
+  });
+});
+
+describe("A8. Limpieza de audios", () => {
+  async function capturaDeAudio(recibida: string, item?: { estado: string; cerrado_en: string | null }) {
+    const { id } = (await env.DB.prepare(
+      `INSERT INTO capturas (telegram_user_id, telegram_message_id, tipo, audio_file_id, transcripcion, estado, recibida_en)
+       VALUES (?, ?, 'audio', 'AUDIO', 'texto', 'procesada', ?) RETURNING id`,
+    )
+      .bind(PAPA, Math.floor(Math.random() * 1e9), recibida)
+      .first<{ id: number }>())!;
+    if (item) {
+      await env.DB.prepare(
+        `INSERT INTO items (captura_id, telegram_user_id, tipo, texto, estado, cerrado_en, creado_en, actualizado_en)
+         VALUES (?, ?, 'pendiente', 'x', ?, ?, ?, ?)`,
+      )
+        .bind(id, PAPA, item.estado, item.cerrado_en, recibida, recibida)
+        .run();
+    }
+    return id;
+  }
+
+  const audio = async (id: number) =>
+    (await env.DB.prepare("SELECT audio_file_id FROM capturas WHERE id = ?").bind(id).first<{ audio_file_id: string | null }>())!
+      .audio_file_id;
+
+  it("borra la referencia a los 90 días de cerrado el ítem, y deja lo abierto o reciente", async () => {
+    const cerradoViejo = await capturaDeAudio("2026-06-01T12:00:00.000Z", { estado: "hecho", cerrado_en: "2026-07-01T12:00:00.000Z" });
+    const cerradoReciente = await capturaDeAudio("2026-06-01T12:00:00.000Z", { estado: "hecho", cerrado_en: "2026-10-01T12:00:00.000Z" });
+    const abierto = await capturaDeAudio("2026-06-01T12:00:00.000Z", { estado: "abierto", cerrado_en: null });
+    const sinItemsVieja = await capturaDeAudio("2026-06-01T12:00:00.000Z");
+
+    // Sábado 31/10/2026 a las 10:00 en Argentina.
+    await alCron(env, new Date("2026-10-31T13:00:00Z"));
+
+    expect(await audio(cerradoViejo)).toBeNull();
+    expect(await audio(sinItemsVieja)).toBeNull();
+    expect(await audio(cerradoReciente)).toBe("AUDIO");
+    expect(await audio(abierto)).toBe("AUDIO");
+    // La transcripción queda.
+    expect(await env.DB.prepare("SELECT transcripcion FROM capturas WHERE id = ?").bind(cerradoViejo).first("transcripcion")).toBe("texto");
+  });
+});
+
+describe("Backup semanal", () => {
+  it("los lunes desde las 8:00 le manda a Tato el CSV, una sola vez", async () => {
+    await nuevoItem({ tipo: "pendiente", texto: "comprar cartuchos" });
+    // Lunes 02/11/2026.
+    await alCron(env, new Date("2026-11-02T10:59:00Z"));
+    expect(sim.documentos).toHaveLength(0);
+
+    await alCron(env, new Date("2026-11-02T11:00:00Z"));
+    await alCron(env, new Date("2026-11-02T11:01:00Z"));
+    expect(sim.documentos).toMatchObject([
+      { chat_id: String(TATO), nombre: "asistente-2026-11-02.csv", caption: "Backup semanal del asistente", contenido: expect.stringContaining("comprar cartuchos") },
+    ]);
+  });
+
+  it("otros días no manda nada", async () => {
+    await alCron(env, new Date("2026-11-03T11:00:00Z"));
+    expect(sim.documentos).toHaveLength(0);
   });
 });

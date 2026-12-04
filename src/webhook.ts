@@ -1,6 +1,7 @@
 import type { Env } from "./env";
 import { procesarCaptura } from "./procesar";
-import { enviarMensaje, esPermitido, type Update } from "./telegram";
+import { mandarLinkDelPanel } from "./panel";
+import { enviarMensaje, rolDe, type Update } from "./telegram";
 
 const SOLO_AUDIOS_Y_TEXTOS = "Por ahora entiendo audios y textos.";
 
@@ -30,7 +31,12 @@ export async function manejarWebhook(
 
   const mensaje = update.message;
   // Solo chats privados de contactos permitidos. A los demás no se les contesta nada.
-  if (!mensaje?.from || mensaje.chat.type !== "private" || !(await esPermitido(env.DB, mensaje.from.id))) {
+  const rol = mensaje?.from && mensaje.chat.type === "private" ? await rolDe(env.DB, mensaje.from.id) : null;
+  if (!mensaje?.from || !rol) return new Response(null, { status: 200 });
+
+  // "panel" es la única palabra clave, y solo para Tato: papá nunca necesita comandos (principio 1).
+  if (rol === "delegado" && mensaje.text?.trim().toLowerCase().replace(/^\//, "") === "panel") {
+    await mandarLinkDelPanel(env, mensaje.from.id, new URL(request.url).origin, new Date());
     return new Response(null, { status: 200 });
   }
 

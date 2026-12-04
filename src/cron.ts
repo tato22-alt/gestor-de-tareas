@@ -1,9 +1,12 @@
-// Lo que corre cada minuto: reintentos (RF-13), avisos (H3) y resumen de la mañana (H4).
+// Lo que corre cada minuto: reintentos (RF-13), avisos (H3), resumen de la mañana (H4),
+// limpieza de audios (A8) y backup semanal.
 
 import type { Env } from "./env";
 import { aUtc, diaDeLaSemana, fechaLocal, formatear, horaLocal, sumarDias } from "./fechas";
+import { csvDeItems } from "./exportar";
 import { lineaDeItem, responder, type Item } from "./items";
 import { procesarCaptura } from "./procesar";
+import { enviarDocumento } from "./telegram";
 
 const MINUTO = 60_000;
 const HORA = 60 * MINUTO;
@@ -14,6 +17,8 @@ export async function alCron(env: Env, ahora: Date): Promise<void> {
     ["reintentos", reintentar],
     ["avisos", avisar],
     ["resumen", resumirSiToca],
+    ["limpieza", limpiarSiToca],
+    ["backup", backupSiToca],
   ] as const) {
     try {
       await tarea(env, ahora);
@@ -88,17 +93,61 @@ async function resumirSiToca(env: Env, ahora: Date): Promise<void> {
   // Si a las 7:30 algo estaba caído, se intenta hasta las 10:00; después ya no sirve.
   if (dia === 0 || dia === 6 || hora < "07:30" || hora >= "10:00") return;
 
-  const nueva = await env.DB.prepare("INSERT OR IGNORE INTO tareas_diarias (fecha, nombre) VALUES (?, 'resumen')").bind(hoy).run();
+  await unaVezPorDia(env.DB, hoy, "resumen", async () => {
+    for (const usuario of await contactos(env.DB, "papa")) await enviarResumen(env, usuario, ahora);
+  });
+}
+
+/** Corre `tarea` una sola vez en el día aunque el cron pase cada minuto; si falla, se reintenta. */
+async function unaVezPorDia(db: D1Database, fecha: string, nombre: string, tarea: () => Promise<void>): Promise<void> {
+  const nueva = await db.prepare("INSERT OR IGNORE INTO tareas_diarias (fecha, nombre) VALUES (?, ?)").bind(fecha, nombre).run();
   if (nueva.meta.changes !== 1) return;
   try {
-    const { results } = await env.DB.prepare("SELECT telegram_user_id FROM contactos_permitidos WHERE rol = 'papa'").all<{
-      telegram_user_id: number;
-    }>();
-    for (const { telegram_user_id } of results) await enviarResumen(env, telegram_user_id, ahora);
+    await tarea();
   } catch (error) {
-    await env.DB.prepare("DELETE FROM tareas_diarias WHERE fecha = ? AND nombre = 'resumen'").bind(hoy).run();
+    await db.prepare("DELETE FROM tareas_diarias WHERE fecha = ? AND nombre = ?").bind(fecha, nombre).run();
     throw error;
   }
+}
+
+async function contactos(db: D1Database, rol: "papa" | "delegado"): Promise<number[]> {
+  const { results } = await db
+    .prepare("SELECT telegram_user_id FROM contactos_permitidos WHERE rol = ?")
+    .bind(rol)
+    .all<{ telegram_user_id: number }>();
+  return results.map((r) => r.telegram_user_id);
+}
+
+/**
+ * A8: a los 90 días de cerrado el último ítem de una captura (o de recibida, si no dejó
+ * ítems) se borra la referencia al audio. La transcripción y los ítems quedan.
+ */
+async function limpiarSiToca(env: Env, ahora: Date): Promise<void> {
+  if (horaLocal(ahora) < "03:00") return;
+  await unaVezPorDia(env.DB, fechaLocal(ahora), "limpieza", async () => {
+    const limite = new Date(ahora.getTime() - 90 * 24 * HORA).toISOString();
+    await env.DB.batch([
+      env.DB.prepare(
+        `UPDATE capturas SET audio_file_id = NULL
+         WHERE audio_file_id IS NOT NULL AND recibida_en < ?1 AND NOT EXISTS (
+           SELECT 1 FROM items WHERE items.captura_id = capturas.id AND (items.estado = 'abierto' OR items.cerrado_en >= ?1)
+         )`,
+      ).bind(limite),
+      env.DB.prepare("DELETE FROM panel_tokens WHERE vence_en < ?").bind(ahora.toISOString()),
+    ]);
+  });
+}
+
+/** Los lunes desde las 8:00, Tato recibe por Telegram un CSV con todo lo cargado. */
+async function backupSiToca(env: Env, ahora: Date): Promise<void> {
+  const hoy = fechaLocal(ahora);
+  if (diaDeLaSemana(hoy) !== 1 || horaLocal(ahora) < "08:00") return;
+  await unaVezPorDia(env.DB, hoy, "backup", async () => {
+    const csv = await csvDeItems(env.DB);
+    for (const usuario of await contactos(env.DB, "delegado")) {
+      await enviarDocumento(env, usuario, `asistente-${hoy}.csv`, csv, "Backup semanal del asistente");
+    }
+  });
 }
 
 export async function armarResumen(db: D1Database, usuario: number, ahora: Date): Promise<{ texto: string; agendaSinHora: number[]; ids: number[] } | null> {

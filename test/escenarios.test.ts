@@ -26,6 +26,7 @@ function item(id: number, datos: Partial<Item>): Item {
     aviso_enviado_en: null,
     creado_en: MARTES.toISOString(),
     actualizado_en: MARTES.toISOString(),
+    cerrado_en: null,
     ...datos,
   };
 }

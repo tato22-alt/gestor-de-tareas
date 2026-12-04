@@ -94,6 +94,20 @@ describe("webhook de Telegram", () => {
   });
 });
 
+describe("panel", () => {
+  it("si Tato escribe \"panel\", le manda el link y no lo guarda como captura", async () => {
+    await enviar(update({ text: "Panel" }, 222));
+    expect(await capturas()).toHaveLength(0);
+    const cuerpo = JSON.parse(fetchTelegram.mock.calls[0]![1]!.body as string);
+    expect(cuerpo).toMatchObject({ chat_id: 222, text: expect.stringContaining("https://asistente.test/panel/entrar?t=") });
+  });
+
+  it("si papá dice \"panel\", es un mensaje más", async () => {
+    await enviar(update({ text: "panel" }));
+    expect(await capturas()).toHaveLength(1);
+  });
+});
+
 describe("enviarMensaje", () => {
   it("se niega a escribirle a alguien fuera de la lista (principio 4)", async () => {
     await expect(enviarMensaje(env, DESCONOCIDO, "hola")).rejects.toBeInstanceOf(DestinatarioNoPermitido);
