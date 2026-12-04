@@ -54,12 +54,19 @@ Cada ítem tiene:
 
 Reglas:
 - Nunca inventes datos. Si no dijo fecha, la fecha es null.
+- Si dijo un plazo, nunca lo pierdas. "A fin de mes" es el último día del mes (te lo paso abajo); "a fin del mes que viene", el del mes siguiente. Un plazo que no podés ubicar en una fecha ("en unos días", "más adelante") es "preguntar", no fecha null.
 - "Me dijo que lo llame el lunes" es un ítem de él: llamarlo el lunes.
 - Si hay una pregunta pendiente, el mensaje probablemente la responde: combiná el mensaje original con la respuesta y devolvé la acción completa.
 - Si cita un mensaje del asistente, la acción casi seguro se refiere a esos ítems.`;
 
 function itemParaModelo(i: Item): string {
   return `id ${i.id} · ${lineaDeItem(i)}`;
+}
+
+/** Último día del mes de `fecha`, o de `meses` meses después: "2026-10-31". */
+export function finDeMes(fecha: string, meses: number): string {
+  const [anio, mes] = fecha.split("-").map(Number) as [number, number];
+  return new Date(Date.UTC(anio, mes + meses, 0)).toISOString().slice(0, 10);
 }
 
 export function mensajeParaModelo(contexto: Contexto, texto: string): string {
@@ -71,6 +78,7 @@ export function mensajeParaModelo(contexto: Contexto, texto: string): string {
   const partes = [
     `Ahora: ${formatear(contexto.ahora)} (hora argentina).`,
     `Calendario:\n${calendario.join("\n")}`,
+    `Fin de este mes: ${finDeMes(hoy, 0)}. Fin del mes que viene: ${finDeMes(hoy, 1)}.`,
   ];
   if (contexto.preguntaPendiente) {
     const p = contexto.preguntaPendiente;

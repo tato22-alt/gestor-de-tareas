@@ -167,9 +167,11 @@ async function conEspera<T>(pedido: () => Promise<T>): Promise<T> {
     try {
       return await pedido();
     } catch (error) {
-      const espera = /try again in ([\d.]+)s/.exec(String(error));
+      // Groq dice "try again in 10.8s" o "try again in 517.5ms".
+      const espera = /try again in ([\d.]+)(ms|s)/.exec(String(error));
       if (!espera || intento === 4) throw error;
-      await new Promise((r) => setTimeout(r, (Number(espera[1]) + 1) * 1000));
+      const ms = Number(espera[1]) * (espera[2] === "ms" ? 1 : 1000);
+      await new Promise((r) => setTimeout(r, ms + 1000));
     }
   }
 }

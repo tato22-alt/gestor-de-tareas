@@ -75,3 +75,13 @@ describe("validarFecha", () => {
     expect(validarFecha(MARTES, "2026-10-29", "10:00", "juernes")).toBe("invalida");
   });
 });
+
+describe("finDeMes", () => {
+  it("da el último día del mes, y del siguiente aunque cambie el año", async () => {
+    const { finDeMes } = await import("../src/interpretacion");
+    expect(finDeMes("2026-10-27", 0)).toBe("2026-10-31");
+    expect(finDeMes("2026-12-04", 1)).toBe("2027-01-31");
+    expect(finDeMes("2028-02-10", 0)).toBe("2028-02-29");
+    expect(finDeMes("2026-01-31", 1)).toBe("2026-02-28");
+  });
+});
