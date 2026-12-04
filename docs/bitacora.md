@@ -6,13 +6,13 @@ Registro de qué se hizo, qué se decidió y dónde quedó el asistente. Lo más
 
 **Todo el código de P1 está escrito.** Nunca corrió con Groq, Telegram ni Cloudflare de verdad: las pruebas usan esos servicios simulados. Lo que falta es de Tato, no de código: crear las cuentas y conseguir audios.
 
-- **Hecho:** T1 a T13. Recepción, fechas, interpretación con IA, correcciones, avisos, resumen, reintentos, panel de Tato, limpieza a 90 días y backup semanal.
+- **Hecho:** T1 a T13, con T5 confirmada contra Groq real (12 de 12 escenarios). Recepción, fechas, interpretación con IA, correcciones, avisos, resumen, reintentos, panel de Tato, limpieza a 90 días y backup semanal.
 - **Verificado:** 74 pruebas pasan y los tipos compilan. La prueba contra Groq real se saltea porque no hay clave.
-- **Falta (con cuentas):** T5, confirmar el modelo; T6, probar la transcripción; T14, la puesta en marcha; T15, la prueba con audios reales de papá.
+- **Falta (con cuentas):** T6, probar la transcripción; T14, la puesta en marcha; T15, la prueba con audios reales de papá.
 
 ### Para retomar, en este orden
 
-1. **Groq:** crear la cuenta y la API key (gratis, sin tarjeta). Correr `GROQ_API_KEY=… npm run escenarios`. Si el modelo acierta 9 de cada 10, T5 queda cerrada; si no, probar otro con `GROQ_MODELO=…`.
+1. ~~**Groq:** cuenta, clave y escenarios.~~ Hecho el 04/12. Para repetir la prueba: `npm run escenarios` con `GROQ_API_KEY` puesta.
 2. **Audios de prueba:** grabar 5 o más, imitando a papá, con cosas del taller, del Concejo y personales (T6).
 3. **Telegram:** crear el bot con @BotFather y guardar el token.
 4. **Cloudflare:** crear la cuenta y, con eso, hacer la puesta en marcha (T14): base D1, secretos, deploy, webhook y cargar los ids de Telegram de papá y de Tato.
@@ -23,7 +23,7 @@ Registro de qué se hizo, qué se decidió y dónde quedó el asistente. Lo más
 
 Pasó un mes: hay cosas que pueden haber cambiado.
 
-- **Modelo de Groq:** `llama-3.3-70b-versatile` se dio de baja el 16/08/2026; desde el 04/12 está configurado `openai/gpt-oss-120b`, el reemplazo que recomienda Groq. Confirmarlo con los escenarios.
+- **Modelo de Groq:** `llama-3.3-70b-versatile` se dio de baja el 16/08/2026; desde el 04/12 está configurado `openai/gpt-oss-120b`, el reemplazo que recomienda Groq. Confirmado: 12 de 12 escenarios.
 - **Capas gratuitas:** confirmar que Groq y Cloudflare siguen siendo gratis con los mismos límites.
 - **WhatsApp:** el cobro de todos los mensajes desde el 1/10/2026 salió de blogs, no de Meta. Si Meta lo desmiente o aparece un cupo gratis confirmado, vale la pena reconsiderar el canal antes de instalarle Telegram a papá.
 
@@ -59,6 +59,7 @@ Pasó un mes: hay cosas que pueden haber cambiado.
 - A los 90 días de cerrado un ítem se borra la referencia al audio; la transcripción queda.
 - Los lunes a las 8:00 Tato recibe un CSV con todo lo cargado.
 - Se cambió el modelo de Groq porque el anterior ya no existe.
+- Primera corrida contra Groq real: 10 de 12. Perdía plazos como "a fin de mes" (se arregló pasándole el fin de mes y una regla de no perder plazos) y el límite gratis de 8000 tokens por minuto cortaba la prueba (ahora espera y reintenta). Segunda corrida: 12 de 12.
 
 ### 29/10 — Núcleo de P1 (T5 a T11)
 
