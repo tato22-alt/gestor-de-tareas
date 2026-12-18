@@ -7,8 +7,7 @@
     {
       "binding": "DB",
       "database_name": "asistente",
-      // Se completa en T14 con el id que devuelve `wrangler d1 create asistente`.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "31314e18-c1c5-41df-b772-50f4fb3c58ef",
       "migrations_dir": "migrations"
     }
   ],
